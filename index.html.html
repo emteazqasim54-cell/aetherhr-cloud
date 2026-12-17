@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AetherHR Cloud — Firebase PaaS Workforce &amp; RBAC Platform</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: #ccfbf1;
+    }
+    html.dark {
+      --bg-main: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: #1f2937;
+      --accent: #14b8a6;
+      --accent-hover: #2dd4bf;
+      --accent-soft: rgba(20, 184, 166, 0.16);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .surface-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 1rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .subtle-box {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 0.75rem;
+    }
+    .nav-item.active {
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: #ffffff;
+      box-shadow: 0 6px 16px -4px rgba(15, 118, 110, 0.45);
+    }
+    .nav-item:not(.active):hover {
+      background-color: var(--bg-subtle);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlideIn 0.22s ease-out both; }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-teal-600 selection:text-white">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Modal Overlay -->
+  <div id="modal-backdrop" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div id="modal-panel" class="surface-card w-full max-w-xl max-h-[90vh] overflow-y-auto custom-scroll p-6 animate-in">
+      <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-4 mb-5">
+        <h3 id="modal-title" class="text-lg font-bold"></h3>
+        <button id="modal-close-btn" type="button" class="p-1.5 rounded-lg hover:bg-[var(--bg-subtle)] text-[var(--text-muted)]" aria-label="Close">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== LOGIN & SIGNUP VIEW (authBox) ==================== -->
+  <section id="login-view" class="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+    <div class="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-teal-600/15 blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -left-32 w-96 h-96 rounded-full bg-sky-600/15 blur-3xl pointer-events-none"></div>
+
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 surface-card overflow-hidden shadow-xl relative z-10">
+      <!-- Brand Panel -->
+      <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 text-white p-8 flex flex-col justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-white/10 text-teal-200 text-xs font-medium mb-6">
+            <i data-lucide="cloud" class="w-4 h-4"></i>
+            <span>Firebase PaaS • Cloud Firestore &amp; Auth</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold leading-snug mb-3">AetherHR Cloud</h1>
+          <p class="text-slate-300 text-sm leading-relaxed mb-7">
+            Cloud-native HR, task, leave, and payroll platform powered by Firebase Authentication and Cloud Firestore with strict per-user Security Rules and role-based access control.
+          </p>
+          <ul class="space-y-3.5 text-sm text-slate-200">
+            <li class="flex items-start gap-2.5">
+              <i data-lucide="shield-check" class="w-5 h-5 text-teal-400 shrink-0 mt-0.5"></i>
+              <span>Firebase Authentication (Sign up, Sign in, Sign out, persistent session via onAuthStateChanged).</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <i data-lucide="database" class="w-5 h-5 text-teal-400 shrink-0 mt-0.5"></i>
+              <span>Real Cloud Firestore CRUD on <code class="text-teal-300">tasks</code>, <code class="text-teal-300">leaves</code>, <code class="text-teal-300">payroll</code>, and <code class="text-teal-300">Users</code>.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <i data-lucide="lock" class="w-5 h-5 text-teal-400 shrink-0 mt-0.5"></i>
+              <span>Strict <code class="text-teal-300">uid</code> isolation so no user can read or modify another user's private records.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="mt-8 pt-5 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+          <span>PaaS Build v4.0</span>
+          <span id="login-firebase-pill" class="inline-flex items-center gap-1.5 text-amber-300">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            Connecting Firebase...
+          </span>
+        </div>
+      </div>
+
+      <!-- Auth Form Panel -->
+      <div class="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-center">
+        <div class="flex items-center justify-between mb-5">
+          <div>
+            <h2 id="auth-heading" class="text-xl font-bold">Secure Sign In</h2>
+            <p id="auth-subheading" class="text-sm text-[var(--text-muted)]">Sign in with your Firebase account to access your workspace</p>
+          </div>
+          <button id="login-theme-toggle" type="button" class="p-2.5 rounded-xl border border-[var(--border-color)] hover:bg-[var(--bg-subtle)]" title="Toggle theme">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl subtle-box mb-5">
+          <button id="tab-signin-btn" type="button" class="py-2 rounded-lg text-sm font-semibold bg-teal-700 text-white transition">Sign In</button>
+          <button id="tab-signup-btn" type="button" class="py-2 rounded-lg text-sm font-semibold text-[var(--text-muted)] hover:text-[var(--text-main)] transition">Create Account</button>
+        </div>
+
+        <div id="auth-error-banner" class="hidden mb-4 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-sm flex items-center gap-2.5">
+          <i data-lucide="shield-alert" class="w-5 h-5 shrink-0"></i>
+          <span id="auth-error-text"></span>
+        </div>
+
+        <!-- SIGN IN FORM -->
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label for="login-email" class="block text-sm font-medium mb-1.5">Work Email</label>
+            <input id="login-email" type="email" required autocomplete="username" placeholder="name@company.cloud"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+
+          <div>
+            <label for="login-password" class="block text-sm font-medium mb-1.5">Password</label>
+            <div class="relative">
+              <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••"
+                class="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              <button id="toggle-password-btn" type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-main)]" aria-label="Toggle password visibility">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <button id="login-submit-btn" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Sign In</span>
+          </button>
+        </form>
+
+        <!-- CREATE ACCOUNT FORM -->
+        <form id="signup-form" class="hidden space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="signup-name" class="block text-xs font-semibold mb-1">Full Name</label>
+              <input id="signup-name" type="text" required placeholder="Alex Morgan"
+                class="w-full px-3.5 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+            <div>
+              <label for="signup-email" class="block text-xs font-semibold mb-1">Work Email</label>
+              <input id="signup-email" type="email" required placeholder="alex@hrcloud.io"
+                class="w-full px-3.5 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="signup-dept" class="block text-xs font-semibold mb-1">Department</label>
+              <select id="signup-dept" class="w-full px-3.5 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600">
+                <option value="Engineering">Engineering</option>
+                <option value="Human Resources">Human Resources</option>
+                <option value="Finance">Finance</option>
+                <option value="Product">Product</option>
+                <option value="Operations">Operations</option>
+              </select>
+            </div>
+            <div>
+              <label for="signup-title" class="block text-xs font-semibold mb-1">Job Title</label>
+              <input id="signup-title" type="text" required placeholder="Software Engineer"
+                class="w-full px-3.5 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+            </div>
+          </div>
+
+          <div>
+            <label for="signup-password" class="block text-xs font-semibold mb-1">Password (6+ characters)</label>
+            <input id="signup-password" type="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters"
+              class="w-full px-3.5 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+          </div>
+
+          <p class="text-[11px] text-[var(--text-muted)] bg-[var(--bg-subtle)] border border-[var(--border-color)] rounded-xl p-3">
+            New accounts are created as <strong>Employee</strong> inside Firebase Authentication and Cloud Firestore. Manager privileges can only be assigned directly inside the Firestore Console for security.
+          </p>
+
+          <button id="signup-submit-btn" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Create Account</span>
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-[var(--border-color)] text-xs text-[var(--text-muted)] flex items-center justify-between gap-2">
+          <span>No passwords are stored in client code. Secured by Firebase Auth.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== APP SHELL (appBox) ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-slate-950/50 hidden lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 shrink-0 surface-card rounded-none border-y-0 border-l-0 border-r flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0">
+      <div class="p-5 overflow-y-auto custom-scroll">
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-700 text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="cloud-cog" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="font-bold text-sm leading-tight">AetherHR Cloud</div>
+              <div id="sidebar-role-badge" class="text-[11px] font-medium text-teal-600 dark:text-teal-400"></div>
+            </div>
+          </div>
+          <button id="close-sidebar-btn" type="button" class="lg:hidden p-1.5 rounded-lg hover:bg-[var(--bg-subtle)]" aria-label="Close sidebar">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <nav class="space-y-1.5" aria-label="Main navigation">
+          <button data-route="dashboard" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+            <span>Dashboard</span>
+          </button>
+          <button data-route="tasks" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="check-square" class="w-4 h-4"></i>
+            <span id="nav-tasks-label">My Tasks</span>
+            <span id="open-tasks-badge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-700 dark:text-teal-300 hidden">0</span>
+          </button>
+          <button data-route="leaves" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+            <span>Leaves</span>
+            <span id="pending-leaves-badge" class="ml-auto text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 hidden">0</span>
+          </button>
+          <button data-route="employees" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span id="nav-employees-label">Employees</span>
+          </button>
+          <button data-route="payroll" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+            <span id="nav-payroll-label">Payroll</span>
+          </button>
+          <button data-route="security" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Security &amp; Audit</span>
+          </button>
+        </nav>
+
+        <!-- Role Permission Summary Card -->
+        <div id="role-matrix-card" class="mt-6 p-3.5 rounded-xl subtle-box text-xs space-y-2">
+          <div class="font-bold flex items-center gap-1.5">
+            <i data-lucide="lock" class="w-3.5 h-3.5 text-teal-600"></i>
+            <span>Active Role Scope</span>
+          </div>
+          <ul id="role-matrix-list" class="space-y-1.5 text-[var(--text-muted)]"></ul>
+        </div>
+      </div>
+
+      <!-- Current User Footer -->
+      <div class="p-4 border-t border-[var(--border-color)] space-y-3">
+        <div class="flex items-center gap-3">
+          <div id="user-avatar" class="w-10 h-10 rounded-full bg-teal-700 text-white font-bold flex items-center justify-center text-sm shrink-0"></div>
+          <div class="min-w-0 flex-1">
+            <div id="user-name" class="text-sm font-bold truncate"></div>
+            <div id="user-title" class="text-xs text-[var(--text-muted)] truncate"></div>
+          </div>
+        </div>
+        <button id="logout-btn" type="button" class="w-full py-2 px-3 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 surface-card rounded-none border-x-0 border-t-0 px-4 sm:px-7 py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="open-sidebar-btn" type="button" class="lg:hidden p-2 rounded-xl border border-[var(--border-color)]" aria-label="Open menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div class="min-w-0">
+            <h1 id="page-title" class="text-lg sm:text-xl font-bold truncate">Dashboard</h1>
+            <p id="page-subtitle" class="text-xs text-[var(--text-muted)] truncate"></p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <button id="header-sync-btn" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] hover:border-teal-600 text-xs font-medium transition">
+            <span id="cloud-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="cloud-status-text" class="hidden sm:inline">Firestore Synced</span>
+            <i data-lucide="refresh-cw" id="cloud-sync-icon" class="w-3.5 h-3.5"></i>
+          </button>
+
+          <button id="app-theme-toggle" type="button" class="p-2 rounded-xl border border-[var(--border-color)] hover:bg-[var(--bg-subtle)]" title="Toggle theme">
+            <i data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Route Views Container -->
+      <main class="flex-1 p-4 sm:p-7 space-y-6 max-w-[1440px] w-full mx-auto">
+
+        <!-- 1. DASHBOARD -->
+        <section id="view-dashboard" class="route-view space-y-6 animate-in">
+          <div id="dashboard-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-7 surface-card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 id="chart-main-title" class="font-bold text-base">Monthly Payroll Cost (USD)</h2>
+                  <p id="chart-main-sub" class="text-xs text-[var(--text-muted)]">Synced from Cloud Firestore</p>
+                </div>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-teal-600/10 text-teal-700 dark:text-teal-300 font-medium">Live</span>
+              </div>
+              <div class="relative h-72">
+                <canvas id="payrollChart"></canvas>
+              </div>
+            </div>
+
+            <div class="xl:col-span-5 surface-card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="font-bold text-base">Departments Overview</h2>
+                  <p class="text-xs text-[var(--text-muted)]">Distribution across active teams</p>
+                </div>
+              </div>
+              <div class="relative h-72">
+                <canvas id="deptChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            <div class="xl:col-span-7 surface-card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-bold text-base">Recent Tasks</h2>
+                <button data-jump="tasks" type="button" class="text-xs text-teal-700 dark:text-teal-300 font-semibold hover:underline">Manage tasks</button>
+              </div>
+              <div id="dashboard-tasks-preview" class="space-y-2.5"></div>
+            </div>
+
+            <div class="xl:col-span-5 surface-card p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-bold text-base">Recent Activity</h2>
+                <button data-jump="security" type="button" class="text-xs text-teal-700 dark:text-teal-300 font-semibold hover:underline">Audit trail</button>
+              </div>
+              <div id="dashboard-activity-list" class="space-y-2.5 max-h-72 overflow-y-auto custom-scroll pr-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. TASKS (Firestore `tasks` collection — full CRUD) -->
+        <section id="view-tasks" class="route-view hidden space-y-5 animate-in">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 surface-card p-5">
+              <h2 class="font-bold text-base mb-1">Add New Task</h2>
+              <p class="text-xs text-[var(--text-muted)] mb-4">Saved directly in Cloud Firestore under the <code class="font-mono">tasks</code> collection with your <code class="font-mono">uid</code>.</p>
+              <form id="task-create-form" class="space-y-3.5">
+                <div>
+                  <label for="task-title" class="block text-xs font-semibold mb-1">Task Title</label>
+                  <input id="task-title" type="text" required maxlength="120" placeholder="Prepare Q4 report"
+                    class="w-full px-3.5 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="task-priority" class="block text-xs font-semibold mb-1">Priority</label>
+                    <select id="task-priority" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm">
+                      <option value="Medium">Medium</option>
+                      <option value="High">High</option>
+                      <option value="Low">Low</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="task-due" class="block text-xs font-semibold mb-1">Due Date</label>
+                    <input id="task-due" type="date" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm" />
+                  </div>
+                </div>
+                <div>
+                  <label for="task-notes" class="block text-xs font-semibold mb-1">Notes (Optional)</label>
+                  <textarea id="task-notes" rows="3" maxlength="500" placeholder="Task details or checklist notes..."
+                    class="w-full px-3.5 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Add Task to Firestore</span>
+                </button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-8 surface-card overflow-hidden">
+              <div class="p-4 border-b border-[var(--border-color)] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 id="tasks-heading" class="font-bold text-base">My Cloud Tasks</h2>
+                  <p id="tasks-sub" class="text-xs text-[var(--text-muted)]">Strictly isolated per user ID (uid)</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button data-task-filter="all" type="button" class="task-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-teal-700 text-white">All</button>
+                  <button data-task-filter="open" type="button" class="task-filter-btn px-3 py-1 rounded-lg text-xs font-semibold border border-[var(--border-color)]">Open</button>
+                  <button data-task-filter="done" type="button" class="task-filter-btn px-3 py-1 rounded-lg text-xs font-semibold border border-[var(--border-color)]">Done</button>
+                </div>
+              </div>
+              <div id="tasks-list-container" class="divide-y divide-[var(--border-color)]"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. LEAVES (Firestore `leaves` collection — full CRUD) -->
+        <section id="view-leaves" class="route-view hidden space-y-5 animate-in">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 surface-card p-5">
+              <h2 class="font-bold text-base mb-1">Submit Leave Request</h2>
+              <p class="text-xs text-[var(--text-muted)] mb-4">Stored in Cloud Firestore with your <code class="font-mono">uid</code>. You can edit or delete pending requests.</p>
+              <form id="leave-request-form" class="space-y-3.5">
+                <div>
+                  <label for="leave-type" class="block text-xs font-semibold mb-1">Leave Type</label>
+                  <select id="leave-type" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm">
+                    <option value="Annual">Annual Leave</option>
+                    <option value="Sick">Sick Leave</option>
+                    <option value="Emergency">Emergency Leave</option>
+                    <option value="Unpaid">Unpaid Leave</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="leave-start" class="block text-xs font-semibold mb-1">Start Date</label>
+                    <input id="leave-start" type="date" required class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm" />
+                  </div>
+                  <div>
+                    <label for="leave-end" class="block text-xs font-semibold mb-1">End Date</label>
+                    <input id="leave-end" type="date" required class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm" />
+                  </div>
+                </div>
+                <div>
+                  <label for="leave-reason" class="block text-xs font-semibold mb-1">Reason / Notes</label>
+                  <textarea id="leave-reason" rows="3" required placeholder="Brief context for your request..."
+                    class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600"></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold flex items-center justify-center gap-2">
+                  <i data-lucide="send" class="w-4 h-4"></i>
+                  <span>Submit Request</span>
+                </button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-8 surface-card overflow-hidden">
+              <div class="p-4 border-b border-[var(--border-color)] flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 id="leaves-heading" class="font-bold text-base">Leave Requests</h2>
+                  <p id="leaves-sub" class="text-xs text-[var(--text-muted)]"></p>
+                </div>
+                <div class="flex items-center gap-1.5" id="leave-filter-group">
+                  <button data-leave-filter="all" type="button" class="leave-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-teal-700 text-white">All</button>
+                  <button data-leave-filter="pending" type="button" class="leave-filter-btn px-3 py-1 rounded-lg text-xs font-semibold border border-[var(--border-color)]">Pending</button>
+                  <button data-leave-filter="approved" type="button" class="leave-filter-btn px-3 py-1 rounded-lg text-xs font-semibold border border-[var(--border-color)]">Approved</button>
+                  <button data-leave-filter="rejected" type="button" class="leave-filter-btn px-3 py-1 rounded-lg text-xs font-semibold border border-[var(--border-color)]">Rejected</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-[var(--bg-subtle)] border-b border-[var(--border-color)] text-[var(--text-muted)] text-xs">
+                    <tr>
+                      <th class="py-3 px-4 font-semibold">Employee</th>
+                      <th class="py-3 px-4 font-semibold">Type</th>
+                      <th class="py-3 px-4 font-semibold">Dates</th>
+                      <th class="py-3 px-4 font-semibold">Status</th>
+                      <th class="py-3 px-4 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="leaves-tbody" class="divide-y divide-[var(--border-color)]"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. EMPLOYEES -->
+        <section id="view-employees" class="route-view hidden space-y-5 animate-in">
+          <div class="surface-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex flex-col sm:flex-row gap-3 flex-1">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="emp-search" type="text" placeholder="Search by name, title, or email..."
+                  class="w-full pl-10 pr-3.5 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+              </div>
+              <select id="emp-dept-filter" class="px-3.5 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm">
+                <option value="all">All Departments</option>
+                <option value="Engineering">Engineering</option>
+                <option value="Human Resources">Human Resources</option>
+                <option value="Finance">Finance</option>
+                <option value="Product">Product</option>
+                <option value="Operations">Operations</option>
+              </select>
+            </div>
+            <button id="edit-own-profile-btn" type="button" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shrink-0">
+              <i data-lucide="user-pen" class="w-4 h-4"></i>
+              <span>Edit My Profile</span>
+            </button>
+          </div>
+
+          <div class="surface-card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-[var(--bg-subtle)] border-b border-[var(--border-color)] text-[var(--text-muted)] text-xs">
+                  <tr>
+                    <th class="py-3.5 px-4 font-semibold">Employee</th>
+                    <th class="py-3.5 px-4 font-semibold">Department</th>
+                    <th class="py-3.5 px-4 font-semibold">Role</th>
+                    <th class="py-3.5 px-4 font-semibold">Status</th>
+                    <th class="py-3.5 px-4 font-semibold">Base Salary</th>
+                    <th class="py-3.5 px-4 font-semibold">Leave Balance</th>
+                    <th class="py-3.5 px-4 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="employees-tbody" class="divide-y divide-[var(--border-color)]"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. PAYROLL -->
+        <section id="view-payroll" class="route-view hidden space-y-5 animate-in">
+          <div id="payroll-banner" class="surface-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"></div>
+          <div id="payroll-kpis" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+          <div class="surface-card overflow-hidden">
+            <div class="p-4 border-b border-[var(--border-color)] flex flex-wrap items-center justify-between gap-3">
+              <h2 class="font-bold text-base">Payroll Ledger</h2>
+              <div class="flex items-center gap-2">
+                <select id="payroll-month-select" class="px-3 py-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-xs font-medium">
+                  <option value="2026-12">December 2026</option>
+                  <option value="2026-11">November 2026</option>
+                  <option value="2026-10">October 2026</option>
+                </select>
+                <button id="export-payroll-csv-btn" type="button" class="px-3 py-1.5 rounded-xl border border-[var(--border-color)] hover:bg-[var(--bg-subtle)] text-xs font-semibold flex items-center gap-1.5">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Export CSV</span>
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-[var(--bg-subtle)] border-b border-[var(--border-color)] text-[var(--text-muted)] text-xs">
+                  <tr>
+                    <th class="py-3.5 px-4 font-semibold">Employee</th>
+                    <th class="py-3.5 px-4 font-semibold">Base</th>
+                    <th class="py-3.5 px-4 font-semibold">Bonus</th>
+                    <th class="py-3.5 px-4 font-semibold">Deductions</th>
+                    <th class="py-3.5 px-4 font-semibold">Net Pay</th>
+                    <th class="py-3.5 px-4 font-semibold">Status</th>
+                    <th class="py-3.5 px-4 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="payroll-tbody" class="divide-y divide-[var(--border-color)]"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. SECURITY & AUDIT -->
+        <section id="view-security" class="route-view hidden space-y-5 animate-in">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-5 surface-card p-5 space-y-4">
+              <h2 class="font-bold text-base">RBAC Permission Matrix</h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-[var(--bg-subtle)] border-b border-[var(--border-color)]">
+                    <tr>
+                      <th class="py-2.5 px-3">Permission</th>
+                      <th class="py-2.5 px-3 text-center">Manager</th>
+                      <th class="py-2.5 px-3 text-center">Employee</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rbac-matrix-tbody" class="divide-y divide-[var(--border-color)]"></tbody>
+                </table>
+              </div>
+              <div class="p-3.5 rounded-xl subtle-box text-xs space-y-2">
+                <div class="font-bold">Change Password (Firebase Auth)</div>
+                <form id="change-password-form" class="space-y-2">
+                  <input id="current-pwd-input" type="password" required placeholder="Current password"
+                    class="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] text-xs" />
+                  <input id="new-pwd-input" type="password" required minlength="6" placeholder="New password (6+ characters)"
+                    class="w-full px-3 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] text-xs" />
+                  <button type="submit" class="w-full py-2 rounded-lg bg-slate-900 dark:bg-teal-700 text-white font-semibold">Update Firebase Password</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 surface-card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-bold text-base">Audit Trail</h2>
+                <span id="audit-scope-badge" class="text-xs px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] text-[var(--text-muted)]"></span>
+              </div>
+              <div id="audit-log-list" class="space-y-2.5 max-h-[520px] overflow-y-auto custom-scroll"></div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    'use strict';
+
+    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import {
+      getAuth,
+      setPersistence,
+      browserLocalPersistence,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      reauthenticateWithCredential,
+      EmailAuthProvider,
+      updatePassword
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      query,
+      where,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    // ==================== CONFIG & CONSTANTS ====================
+    const FIREBASE_STORAGE_KEY = 'aetherhr_firebase_config_v1';
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyAjDREYABRkIq2QAlL0p2IOtGbWKEEfB8w',
+      authDomain: 'aetherhr.firebaseapp.com',
+      projectId: 'aetherhr',
+      storageBucket: 'aetherhr.firebasestorage.app',
+      messagingSenderId: '882577427201',
+      appId: '1:882577427201:web:2ae251f056165bcf346900',
+      measurementId: 'G-4C8N5G38QL'
+    };
+
+    const DEPARTMENTS = ['Engineering', 'Human Resources', 'Finance', 'Product', 'Operations'];
+
+    const RBAC_MATRIX = [
+      { label: 'Create, view, edit & delete own tasks', mgr: true, emp: true },
+      { label: 'Submit, edit & delete own pending leaves', mgr: true, emp: true },
+      { label: 'View personal profile & payslip only', mgr: true, emp: true },
+      { label: 'View all employees & edit any profile', mgr: true, emp: false },
+      { label: 'Manage payroll & approve monthly runs', mgr: true, emp: false },
+      { label: 'Approve or reject all leave requests', mgr: true, emp: false },
+      { label: 'View full organization audit trail', mgr: true, emp: false }
+    ];
+
+    // ==================== STATE ====================
+    let fbApp = null;
+    let auth = null;
+    let db = null;
+    let fbReady = false;
+    let currentConfig = DEFAULT_FIREBASE_CONFIG;
+    let authUnsubscribe = null;
+
+    let currentUser = null; // Firestore profile + uid
+    let usersList = [];
+    let tasksList = [];
+    let leavesList = [];
+    let payrollList = [];
+    let auditLogsList = [];
+
+    let activeRoute = 'dashboard';
+    let taskFilter = 'all';
+    let leaveFilter = 'all';
+    let lastSyncAt = null;
+    let payrollChartInstance = null;
+    let deptChartInstance = null;
+
+    // ==================== HELPERS ====================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isManager() {
+      return Boolean(currentUser && currentUser.role === 'manager');
+    }
+
+    function refreshIcons(root = document) {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons({ root });
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const palette = {
+        success: 'bg-emerald-700 text-white',
+        error: 'bg-rose-700 text-white',
+        warning: 'bg-amber-600 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      const iconName = type === 'error' ? 'shield-alert' : type === 'success' ? 'check-circle-2' : 'info';
+      const el = document.createElement('div');
+      el.className = `${palette[type] || palette.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 pointer-events-auto animate-in`;
+      el.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      refreshIcons(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 3400);
+    }
+
+    function showAuthError(msg) {
+      const banner = document.getElementById('auth-error-banner');
+      const text = document.getElementById('auth-error-text');
+      if (!msg) {
+        banner.classList.add('hidden');
+        text.textContent = '';
+        return;
+      }
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function mapFirebaseError(err) {
+      const code = err?.code || '';
+      const map = {
+        'auth/invalid-credential': 'Email or password is incorrect.',
+        'auth/wrong-password': 'Email or password is incorrect.',
+        'auth/user-not-found': 'No account exists for this email.',
+        'auth/email-already-in-use': 'This email is already registered. Please sign in instead.',
+        'auth/weak-password': 'Password must be at least 6 characters.',
+        'auth/operation-not-allowed': 'Enable Email/Password inside Firebase Authentication settings.',
+        'auth/unauthorized-domain': 'This domain is not authorized. Add it in Firebase Authentication → Settings → Authorized domains.',
+        'auth/requires-recent-login': 'Please sign out and sign back in before changing your password.',
+        'permission-denied': 'Firestore denied access. Make sure you published firestore.rules in Firebase Console.'
+      };
+      return map[code] || (err?.message || 'An unexpected error occurred.');
+    }
+
+    function openModal(title, htmlContent) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = htmlContent;
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      refreshIcons(backdrop);
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+      document.getElementById('modal-body').innerHTML = '';
+    }
+
+    function setCloudStatus(state, label) {
+      const dot = document.getElementById('cloud-dot');
+      const text = document.getElementById('cloud-status-text');
+      const colors = {
+        connected: 'bg-emerald-500',
+        syncing: 'bg-amber-500 animate-pulse',
+        error: 'bg-rose-500'
+      };
+      if (dot) dot.className = `w-2 h-2 rounded-full ${colors[state] || colors.connected}`;
+      if (text) text.textContent = label;
+    }
+
+    function formatTime(val) {
+      if (!val) return 'Just now';
+      try {
+        const d = val.toDate ? val.toDate() : new Date(val);
+        if (Number.isNaN(d.getTime())) return 'Just now';
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch (_) {
+        return 'Just now';
+      }
+    }
+
+    function formatDateTime(val) {
+      if (!val) return 'Just now';
+      try {
+        const d = val.toDate ? val.toDate() : new Date(val);
+        if (Number.isNaN(d.getTime())) return 'Just now';
+        return d.toLocaleString();
+      } catch (_) {
+        return 'Just now';
+      }
+    }
+
+    function sortByCreatedDesc(arr) {
+      return [...arr].sort((a, b) => {
+        const ta = a.createdAt?.toMillis ? a.createdAt.toMillis() : (new Date(a.createdAt || 0).getTime() || 0);
+        const tb = b.createdAt?.toMillis ? b.createdAt.toMillis() : (new Date(b.createdAt || 0).getTime() || 0);
+        return tb - ta;
+      });
+    }
+
+    // ==================== THEME ====================
+    function applyTheme(dark) {
+      document.documentElement.classList.toggle('dark', dark);
+      try { localStorage.setItem('aetherhr_theme', dark ? 'dark' : 'light'); } catch (_) {}
+      if (currentUser && activeRoute === 'dashboard') renderCharts();
+    }
+
+    // ==================== FIREBASE INIT ====================
+    async function initFirebase(configObj) {
+      const loginPill = document.getElementById('login-firebase-pill');
+      try {
+        if (!configObj?.apiKey || !configObj?.projectId) {
+          throw new Error('Missing apiKey or projectId in firebaseConfig.');
+        }
+        const appName = 'aetherhr-paas';
+        fbApp = getApps().some(a => a.name === appName)
+          ? getApp(appName)
+          : initializeApp(configObj, appName);
+        auth = getAuth(fbApp);
+        db = getFirestore(fbApp);
+        await setPersistence(auth, browserLocalPersistence);
+        fbReady = true;
+        currentConfig = configObj;
+        try { localStorage.setItem(FIREBASE_STORAGE_KEY, JSON.stringify(configObj, null, 2)); } catch (_) {}
+
+        if (loginPill) {
+          loginPill.className = 'inline-flex items-center gap-1.5 text-emerald-300';
+          loginPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span>Firebase Ready';
+        }
+
+        if (authUnsubscribe) authUnsubscribe();
+        authUnsubscribe = onAuthStateChanged(auth, handleAuthStateChanged);
+        return true;
+      } catch (err) {
+        fbReady = false;
+        if (loginPill) {
+          loginPill.className = 'inline-flex items-center gap-1.5 text-rose-300';
+          loginPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span>Firebase Error';
+        }
+        showAuthError(mapFirebaseError(err));
+        return false;
+      }
+    }
+
+    function normalizeUserProfile(uid, raw, fallbackEmail = '') {
+      const roleVal = String(raw?.role || raw?.Role || 'employee').toLowerCase();
+      return {
+        uid,
+        name: raw?.name || raw?.Name || fallbackEmail.split('@')[0] || 'User',
+        email: raw?.email || raw?.Email || fallbackEmail,
+        role: roleVal === 'manager' ? 'manager' : 'employee',
+        dept: raw?.dept || raw?.Dept || 'Engineering',
+        title: raw?.title || raw?.Title || 'Team Member',
+        status: raw?.status || raw?.Status || 'Active',
+        salary: Number(raw?.salary ?? raw?.Salary ?? 3000),
+        leaveBalance: Number(raw?.leaveBalance ?? 18)
+      };
+    }
+
+    async function ensureUserProfile(fbUser) {
+      const ref = doc(db, 'Users', fbUser.uid);
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        return normalizeUserProfile(fbUser.uid, snap.data(), fbUser.email || '');
+      }
+      const fallbackProfile = {
+        uid: fbUser.uid,
+        name: fbUser.displayName || (fbUser.email || 'User').split('@')[0],
+        email: fbUser.email || '',
+        role: 'employee',
+        dept: 'Engineering',
+        title: 'Team Member',
+        status: 'Active',
+        salary: 3000,
+        leaveBalance: 18,
+        createdAt: serverTimestamp()
+      };
+      await setDoc(ref, fallbackProfile);
+      return normalizeUserProfile(fbUser.uid, fallbackProfile, fbUser.email || '');
+    }
+
+    async function writeAudit(action, detail, severity = 'info') {
+      if (!fbReady || !auth.currentUser) return;
+      try {
+        await addDoc(collection(db, 'auditLogs'), {
+          uid: auth.currentUser.uid,
+          actorName: currentUser?.name || auth.currentUser.email || 'User',
+          role: currentUser?.role || 'employee',
+          action,
+          detail,
+          severity,
+          createdAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.warn('Audit log write skipped:', err?.message);
+      }
+    }
+
+    async function loadAllData() {
+      if (!fbReady || !auth.currentUser || !currentUser) return;
+      const uid = auth.currentUser.uid;
+      const mgr = isManager();
+      const icon = document.getElementById('cloud-sync-icon');
+      if (icon) icon.classList.add('animate-spin');
+      setCloudStatus('syncing', 'Syncing...');
+
+      try {
+        // Users
+        if (mgr) {
+          const uSnap = await getDocs(collection(db, 'Users'));
+          usersList = uSnap.docs.map(d => normalizeUserProfile(d.id, d.data()));
+        } else {
+          usersList = [currentUser];
+        }
+
+        // Tasks (strict uid isolation for employees)
+        const tasksQ = mgr
+          ? collection(db, 'tasks')
+          : query(collection(db, 'tasks'), where('uid', '==', uid));
+        const tSnap = await getDocs(tasksQ);
+        tasksList = sortByCreatedDesc(tSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+
+        // Leaves (strict uid isolation for employees)
+        const leavesQ = mgr
+          ? collection(db, 'leaves')
+          : query(collection(db, 'leaves'), where('uid', '==', uid));
+        const lSnap = await getDocs(leavesQ);
+        leavesList = sortByCreatedDesc(lSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+
+        // Payroll (strict uid isolation for employees)
+        const payQ = mgr
+          ? collection(db, 'payroll')
+          : query(collection(db, 'payroll'), where('uid', '==', uid));
+        const pSnap = await getDocs(payQ);
+        payrollList = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // Audit logs
+        const audQ = mgr
+          ? collection(db, 'auditLogs')
+          : query(collection(db, 'auditLogs'), where('uid', '==', uid));
+        const aSnap = await getDocs(audQ);
+        auditLogsList = sortByCreatedDesc(aSnap.docs.map(d => ({ id: d.id, ...d.data() }))).slice(0, 80);
+
+        lastSyncAt = new Date();
+        setCloudStatus('connected', 'Firestore Synced');
+      } catch (err) {
+        console.error('Firestore read error:', err);
+        setCloudStatus('error', 'Sync Error');
+        showToast(mapFirebaseError(err), 'error');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+
+      updateBadges();
+      renderActiveRoute();
+    }
+
+    // ==================== AUTH STATE ====================
+    async function handleAuthStateChanged(fbUser) {
+      if (!fbUser) {
+        currentUser = null;
+        usersList = [];
+        tasksList = [];
+        leavesList = [];
+        payrollList = [];
+        auditLogsList = [];
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('login-view').classList.remove('hidden');
+        refreshIcons();
+        return;
+      }
+
+      showAuthError('');
+      try {
+        currentUser = await ensureUserProfile(fbUser);
+      } catch (err) {
+        showAuthError(mapFirebaseError(err));
+        await signOut(auth).catch(() => {});
+        return;
+      }
+
+      enterAppShell();
+      await loadAllData();
+    }
+
+    function enterAppShell() {
+      if (!currentUser) return;
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      const mgr = isManager();
+      document.getElementById('sidebar-role-badge').textContent = mgr ? 'Manager (Admin)' : 'Employee (Scoped)';
+      document.getElementById('nav-tasks-label').textContent = mgr ? 'All Tasks' : 'My Tasks';
+      document.getElementById('nav-employees-label').textContent = mgr ? 'Employees' : 'My Profile';
+      document.getElementById('nav-payroll-label').textContent = mgr ? 'Payroll' : 'My Payslips';
+
+      document.getElementById('user-name').textContent = currentUser.name;
+      document.getElementById('user-title').textContent = `${currentUser.title} • ${currentUser.dept}`;
+      document.getElementById('user-avatar').textContent = (currentUser.name || 'U').trim().slice(0, 2).toUpperCase();
+
+      document.getElementById('role-matrix-list').innerHTML = mgr
+        ? `
+          <li class="text-emerald-600 dark:text-emerald-400">• Manage all tasks &amp; leaves</li>
+          <li class="text-emerald-600 dark:text-emerald-400">• View &amp; edit all employees</li>
+          <li class="text-emerald-600 dark:text-emerald-400">• Create &amp; approve payroll</li>
+          <li class="text-emerald-600 dark:text-emerald-400">• Full Firestore audit trail</li>
+        `
+        : `
+          <li class="text-sky-600 dark:text-sky-400">• CRUD own tasks (<code>uid</code>)</li>
+          <li class="text-sky-600 dark:text-sky-400">• CRUD own pending leaves</li>
+          <li class="text-sky-600 dark:text-sky-400">• View own profile &amp; payslips</li>
+          <li class="text-rose-600 dark:text-rose-400">• Blocked: other users' data</li>
+        `;
+
+      navigateTo(activeRoute || 'dashboard');
+      refreshIcons();
+    }
+
+    // ==================== NAVIGATION ====================
+    function navigateTo(route) {
+      activeRoute = route;
+      document.querySelectorAll('.route-view').forEach(v => v.classList.add('hidden'));
+      const target = document.getElementById(`view-${route}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.route === route);
+      });
+
+      const mgr = isManager();
+      const meta = {
+        dashboard: ['Dashboard', mgr ? 'Organization overview synced from Cloud Firestore' : 'Your personal cloud HR workspace'],
+        tasks: [mgr ? 'All Tasks' : 'My Tasks', 'Create, read, update, and delete records in Firestore tasks collection'],
+        leaves: ['Leave Requests', mgr ? 'Review and approve team leave requests' : 'Submit, edit, and delete your pending requests'],
+        employees: [mgr ? 'Employees' : 'My Profile', mgr ? 'Manage employee profiles stored in Firestore Users' : 'View and update your profile details'],
+        payroll: [mgr ? 'Payroll Management' : 'My Payslips', mgr ? 'Manage monthly salaries, bonuses, and deductions' : 'Your personal monthly payslip records'],
+        security: ['Security & Audit', 'RBAC permission matrix, password update, and audit trail']
+      };
+      const [title, sub] = meta[route] || meta.dashboard;
+      document.getElementById('page-title').textContent = title;
+      document.getElementById('page-subtitle').textContent = sub;
+
+      closeSidebar();
+      renderActiveRoute();
+    }
+
+    function renderActiveRoute() {
+      if (!currentUser) return;
+      if (activeRoute === 'dashboard') renderDashboard();
+      if (activeRoute === 'tasks') renderTasks();
+      if (activeRoute === 'leaves') renderLeaves();
+      if (activeRoute === 'employees') renderEmployees();
+      if (activeRoute === 'payroll') renderPayroll();
+      if (activeRoute === 'security') renderSecurity();
+      refreshIcons();
+    }
+
+    function openSidebar() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    }
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+
+    function updateBadges() {
+      const openTasks = tasksList.filter(t => !t.completed).length;
+      const tasksBadge = document.getElementById('open-tasks-badge');
+      tasksBadge.textContent = String(openTasks);
+      tasksBadge.classList.toggle('hidden', openTasks === 0);
+
+      const pendingLeaves = leavesList.filter(l => l.status === 'pending').length;
+      const leavesBadge = document.getElementById('pending-leaves-badge');
+      leavesBadge.textContent = String(pendingLeaves);
+      leavesBadge.classList.toggle('hidden', pendingLeaves === 0);
+    }
+
+    // ==================== DASHBOARD ====================
+    function renderDashboard() {
+      const mgr = isManager();
+      const month = '2026-12';
+      const monthPayRows = payrollList.filter(p => p.month === month);
+      const totalNet = monthPayRows.reduce((s, r) => s + Number(r.base || 0) + Number(r.bonus || 0) - Number(r.deduction || 0), 0);
+      const openTasks = tasksList.filter(t => !t.completed).length;
+      const pendingLeaves = leavesList.filter(l => l.status === 'pending').length;
+
+      const kpis = mgr
+        ? [
+            { label: 'Total Employees', value: usersList.length, sub: 'Synced from Users collection', icon: 'users', tone: 'text-teal-600 bg-teal-600/10' },
+            { label: 'Open Tasks', value: openTasks, sub: `${tasksList.length} total tasks`, icon: 'check-square', tone: 'text-sky-600 bg-sky-600/10' },
+            { label: 'Pending Leaves', value: pendingLeaves, sub: 'Waiting manager decision', icon: 'clock', tone: 'text-amber-600 bg-amber-600/10' },
+            { label: 'Dec Payroll Net', value: `$${totalNet.toLocaleString()}`, sub: `${monthPayRows.length} records in Firestore`, icon: 'wallet', tone: 'text-emerald-600 bg-emerald-600/10' }
+          ]
+        : [
+            { label: 'My Open Tasks', value: openTasks, sub: `${tasksList.length} total tasks`, icon: 'check-square', tone: 'text-teal-600 bg-teal-600/10' },
+            { label: 'Remaining Leave', value: `${currentUser.leaveBalance} days`, sub: 'Annual leave balance', icon: 'calendar-days', tone: 'text-sky-600 bg-sky-600/10' },
+            { label: 'My Base Salary', value: `$${Number(currentUser.salary || 0).toLocaleString()}`, sub: currentUser.dept, icon: 'wallet', tone: 'text-emerald-600 bg-emerald-600/10' },
+            { label: 'Pending Leaves', value: pendingLeaves, sub: 'Firestore synced', icon: 'shield-check', tone: 'text-indigo-600 bg-indigo-600/10' }
+          ];
+
+      document.getElementById('dashboard-kpis').innerHTML = kpis.map(k => `
+        <div class="surface-card p-5 flex items-start justify-between">
+          <div>
+            <p class="text-xs text-[var(--text-muted)] font-medium">${escapeHtml(k.label)}</p>
+            <p class="text-2xl font-bold mt-1.5">${escapeHtml(String(k.value))}</p>
+            <p class="text-[11px] text-[var(--text-muted)] mt-1">${escapeHtml(k.sub)}</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl ${k.tone} flex items-center justify-center shrink-0">
+            <i data-lucide="${k.icon}" class="w-5 h-5"></i>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('chart-main-title').textContent = mgr ? 'Monthly Payroll Cost (USD)' : 'My Compensation Snapshot (USD)';
+      renderCharts();
+
+      const tasksPreview = document.getElementById('dashboard-tasks-preview');
+      tasksPreview.innerHTML = tasksList.length
+        ? tasksList.slice(0, 5).map(t => `
+            <div class="p-3 rounded-xl subtle-box flex items-center justify-between gap-3 text-xs">
+              <div class="min-w-0">
+                <div class="font-semibold ${t.completed ? 'line-through text-[var(--text-muted)]' : ''} truncate">${escapeHtml(t.title)}</div>
+                <div class="text-[var(--text-muted)] mt-0.5">${escapeHtml(t.priority || 'Medium')}${t.dueDate ? ` • Due ${escapeHtml(t.dueDate)}` : ''}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full font-semibold ${t.completed ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'}">
+                ${t.completed ? 'Done' : 'Open'}
+              </span>
+            </div>
+          `).join('')
+        : '<p class="text-xs text-[var(--text-muted)] py-6 text-center">No tasks yet. Open <strong>My Tasks</strong> to add your first task to Firestore.</p>';
+
+      const actList = document.getElementById('dashboard-activity-list');
+      actList.innerHTML = auditLogsList.length
+        ? auditLogsList.slice(0, 7).map(a => `
+            <div class="p-3 rounded-xl subtle-box text-xs flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold truncate">${escapeHtml(a.action)} — <span class="text-teal-600 dark:text-teal-400">${escapeHtml(a.actorName)}</span></div>
+                <div class="text-[var(--text-muted)] mt-0.5">${escapeHtml(a.detail)}</div>
+              </div>
+              <span class="font-mono text-[10px] text-[var(--text-muted)] shrink-0">${formatTime(a.createdAt)}</span>
+            </div>
+          `).join('')
+        : '<p class="text-xs text-[var(--text-muted)] py-6 text-center">No activity logged yet.</p>';
+    }
+
+    function renderCharts() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const gridColor = isDark ? 'rgba(148,163,184,0.14)' : 'rgba(15,23,42,0.08)';
+      const tickColor = isDark ? '#94a3b8' : '#64748b';
+      const mgr = isManager();
+
+      if (payrollChartInstance) payrollChartInstance.destroy();
+      if (deptChartInstance) deptChartInstance.destroy();
+
+      const ctx1 = document.getElementById('payrollChart');
+      const ctx2 = document.getElementById('deptChart');
+      if (!ctx1 || !ctx2 || typeof Chart === 'undefined') return;
+
+      const baseSum = mgr
+        ? usersList.reduce((s, u) => s + Number(u.salary || 0), 0)
+        : Number(currentUser?.salary || 0);
+      const labels = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const series = [
+        Math.round(baseSum * 0.92),
+        Math.round(baseSum * 0.95),
+        Math.round(baseSum * 0.97),
+        Math.round(baseSum * 0.96),
+        Math.round(baseSum * 1.0),
+        Math.round(baseSum * 1.04)
+      ];
+
+      payrollChartInstance = new Chart(ctx1, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Net Pay (USD)',
+            data: series,
+            borderColor: '#0d9488',
+            backgroundColor: 'rgba(13, 148, 136, 0.14)',
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2.5,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor } },
+            y: { grid: { color: gridColor }, ticks: { color: tickColor } }
+          }
+        }
+      });
+
+      const counts = DEPARTMENTS.map(d => usersList.filter(u => u.dept === d).length);
+      deptChartInstance = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: DEPARTMENTS,
+          datasets: [{
+            data: counts,
+            backgroundColor: ['#0f766e', '#0284c7', '#f59e0b', '#6366f1', '#10b981'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: tickColor, boxWidth: 12 } } }
+        }
+      });
+    }
+
+    // ==================== TASKS CRUD (Firestore `tasks`) ====================
+    function renderTasks() {
+      const mgr = isManager();
+      document.getElementById('tasks-heading').textContent = mgr ? 'All Organization Tasks' : 'My Cloud Tasks';
+      document.getElementById('tasks-sub').textContent = mgr
+        ? 'Manager view across all users in Firestore tasks'
+        : 'Only tasks matching your uid are visible (Security Rules enforced)';
+
+      const filtered = tasksList.filter(t => {
+        if (taskFilter === 'open') return !t.completed;
+        if (taskFilter === 'done') return Boolean(t.completed);
+        return true;
+      });
+
+      const container = document.getElementById('tasks-list-container');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="p-10 text-center text-xs text-[var(--text-muted)]">No tasks found for this filter. Add a task using the form on the left.</div>';
+        return;
+      }
+
+      const priorityTone = {
+        High: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+        Medium: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+        Low: 'bg-sky-500/15 text-sky-700 dark:text-sky-300'
+      };
+
+      container.innerHTML = filtered.map(t => `
+        <div class="p-4 flex items-start justify-between gap-4 hover:bg-[var(--bg-subtle)]/60 transition">
+          <div class="flex items-start gap-3 min-w-0">
+            <input type="checkbox" data-toggle-task="${escapeHtml(t.id)}" ${t.completed ? 'checked' : ''}
+              class="mt-1 w-4 h-4 rounded accent-teal-600 cursor-pointer shrink-0" aria-label="Mark task complete" />
+            <div class="min-w-0">
+              <div class="font-semibold text-sm ${t.completed ? 'line-through text-[var(--text-muted)]' : ''}">${escapeHtml(t.title)}</div>
+              ${t.notes ? `<p class="text-xs text-[var(--text-muted)] mt-0.5 break-words">${escapeHtml(t.notes)}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full font-semibold ${priorityTone[t.priority] || priorityTone.Medium}">${escapeHtml(t.priority || 'Medium')}</span>
+                ${t.dueDate ? `<span class="font-mono text-[var(--text-muted)]">Due: ${escapeHtml(t.dueDate)}</span>` : ''}
+                ${mgr ? `<span class="text-[var(--text-muted)]">Owner: ${escapeHtml(t.ownerName || t.uid)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-edit-task="${escapeHtml(t.id)}" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border-color)] hover:bg-[var(--bg-subtle)] text-xs font-medium">Edit</button>
+            <button data-del-task="${escapeHtml(t.id)}" type="button" class="px-2.5 py-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-300 hover:bg-rose-500/20 text-xs font-medium">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openEditTaskModal(taskId) {
+      const task = tasksList.find(t => t.id === taskId);
+      if (!task) return;
+      openModal('Edit Task', `
+        <form id="edit-task-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Task Title</label>
+            <input name="title" required maxlength="120" value="${escapeHtml(task.title)}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Priority</label>
+              <select name="priority" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm">
+                ${['High', 'Medium', 'Low'].map(p => `<option ${task.priority === p ? 'selected' : ''}>${p}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Due Date</label>
+              <input name="dueDate" type="date" value="${escapeHtml(task.dueDate || '')}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Notes</label>
+            <textarea name="notes" rows="3" maxlength="500" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm">${escapeHtml(task.notes || '')}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-task-modal" class="px-4 py-2 rounded-xl border border-[var(--border-color)] text-sm">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-semibold">Save Changes</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('cancel-task-modal').addEventListener('click', closeModal);
+      document.getElementById('edit-task-form').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const updates = {
+          title: String(fd.get('title')).trim(),
+          priority: String(fd.get('priority')),
+          dueDate: String(fd.get('dueDate') || ''),
+          notes: String(fd.get('notes') || '').trim(),
+          updatedAt: serverTimestamp()
+        };
+        try {
+          await updateDoc(doc(db, 'tasks', taskId), updates);
+          Object.assign(task, updates);
+          await writeAudit('TASK_UPDATED', `Updated task "${updates.title}"`);
+          closeModal();
+          renderTasks();
+          showToast('Task updated in Firestore', 'success');
+        } catch (err) {
+          showToast(mapFirebaseError(err), 'error');
+        }
+      });
+    }
+
+    // ==================== LEAVES CRUD (Firestore `leaves`) ====================
+    function renderStatusPill(status) {
+      const map = {
+        approved: ['Approved', 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'],
+        pending: ['Pending', 'bg-amber-500/15 text-amber-700 dark:text-amber-300'],
+        rejected: ['Rejected', 'bg-rose-500/15 text-rose-700 dark:text-rose-300']
+      };
+      const [label, cls] = map[status] || [status || 'Unknown', 'bg-slate-500/15 text-slate-600'];
+      return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${cls}">${escapeHtml(label)}</span>`;
+    }
+
+    function renderLeaves() {
+      const mgr = isManager();
+      document.getElementById('leaves-heading').textContent = mgr ? 'All Leave Requests' : 'My Leave Requests';
+      document.getElementById('leaves-sub').textContent = mgr
+        ? 'Approve or reject pending leave requests'
+        : `Remaining balance: ${currentUser.leaveBalance} days`;
+
+      const rows = leaveFilter === 'all' ? leavesList : leavesList.filter(l => l.status === leaveFilter);
+      const tbody = document.getElementById('leaves-tbody');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-xs text-[var(--text-muted)]">No leave requests found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(l => {
+        const isOwnPending = l.uid === currentUser.uid && l.status === 'pending';
+        const actions = [];
+        if (mgr && l.status === 'pending') {
+          actions.push(`<button data-leave-act="approved" data-leave-id="${escapeHtml(l.id)}" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-medium">Approve</button>`);
+          actions.push(`<button data-leave-act="rejected" data-leave-id="${escapeHtml(l.id)}" type="button" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-xs font-medium">Reject</button>`);
+        }
+        if (isOwnPending) {
+          actions.push(`<button data-edit-leave="${escapeHtml(l.id)}" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border-color)] hover:bg-[var(--bg-subtle)] text-xs font-medium">Edit</button>`);
+          actions.push(`<button data-del-leave="${escapeHtml(l.id)}" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-300 text-xs font-medium">Delete</button>`);
+        }
+        if (!actions.length) {
+          actions.push(`<span class="text-xs text-[var(--text-muted)]">${escapeHtml(l.reviewerNote || '—')}</span>`);
+        }
+
+        return `
+          <tr class="hover:bg-[var(--bg-subtle)]/60">
+            <td class="py-3 px-4">
+              <div class="font-bold">${escapeHtml(l.employeeName || currentUser.name)}</div>
+              <div class="text-xs text-[var(--text-muted)]">${escapeHtml(l.reason)}</div>
+            </td>
+            <td class="py-3 px-4">${escapeHtml(l.type)}</td>
+            <td class="py-3 px-4 font-mono text-xs">${escapeHtml(l.start)} → ${escapeHtml(l.end)}</td>
+            <td class="py-3 px-4">${renderStatusPill(l.status)}</td>
+            <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">${actions.join('')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openEditLeaveModal(leaveId) {
+      const item = leavesList.find(l => l.id === leaveId);
+      if (!item) return;
+      openModal('Edit Leave Request', `
+        <form id="edit-leave-form" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Leave Type</label>
+            <select name="type" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm">
+              ${['Annual', 'Sick', 'Emergency', 'Unpaid'].map(t => `<option ${item.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Start Date</label>
+              <input name="start" type="date" required value="${escapeHtml(item.start)}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">End Date</label>
+              <input name="end" type="date" required value="${escapeHtml(item.end)}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Reason</label>
+            <textarea name="reason" rows="3" required class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm">${escapeHtml(item.reason)}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-leave-modal" class="px-4 py-2 rounded-xl border border-[var(--border-color)] text-sm">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-semibold">Save Changes</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('cancel-leave-modal').addEventListener('click', closeModal);
+      document.getElementById('edit-leave-form').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const start = String(fd.get('start'));
+        const end = String(fd.get('end'));
+        if (start > end) return showToast('Start date must be on or before end date.', 'error');
+        const updates = {
+          type: String(fd.get('type')),
+          start,
+          end,
+          reason: String(fd.get('reason')).trim(),
+          updatedAt: serverTimestamp()
+        };
+        try {
+          await updateDoc(doc(db, 'leaves', leaveId), updates);
+          Object.assign(item, updates);
+          await writeAudit('LEAVE_UPDATED', `Updated leave request ${leaveId}`);
+          closeModal();
+          renderLeaves();
+          showToast('Leave request updated in Firestore', 'success');
+        } catch (err) {
+          showToast(mapFirebaseError(err), 'error');
+        }
+      });
+    }
+
+    // ==================== EMPLOYEES (Firestore `Users`) ====================
+    function renderEmployees() {
+      const mgr = isManager();
+      const q = document.getElementById('emp-search').value.trim().toLowerCase();
+      const dept = document.getElementById('emp-dept-filter').value;
+
+      const filtered = usersList.filter(u => {
+        const matchDept = dept === 'all' || u.dept === dept;
+        const matchQ = !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.title.toLowerCase().includes(q);
+        return matchDept && matchQ;
+      });
+
+      document.getElementById('employees-tbody').innerHTML = filtered.length
+        ? filtered.map(u => {
+            const canEdit = mgr || u.uid === currentUser.uid;
+            const canDelete = mgr && u.uid !== currentUser.uid;
+            return `
+              <tr class="hover:bg-[var(--bg-subtle)]/70">
+                <td class="py-3.5 px-4">
+                  <div class="font-bold">${escapeHtml(u.name)}</div>
+                  <div class="text-xs text-[var(--text-muted)]">${escapeHtml(u.title)} • ${escapeHtml(u.email)}</div>
+                </td>
+                <td class="py-3.5 px-4">${escapeHtml(u.dept)}</td>
+                <td class="py-3.5 px-4">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${u.role === 'manager' ? 'bg-teal-600/15 text-teal-700 dark:text-teal-300' : 'bg-slate-500/15 text-slate-700 dark:text-slate-300'}">
+                    ${u.role === 'manager' ? 'Manager' : 'Employee'}
+                  </span>
+                </td>
+                <td class="py-3.5 px-4">${escapeHtml(u.status)}</td>
+                <td class="py-3.5 px-4 font-mono">$${Number(u.salary || 0).toLocaleString()}</td>
+                <td class="py-3.5 px-4 font-mono">${Number(u.leaveBalance || 0)} days</td>
+                <td class="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
+                  ${canEdit ? `<button data-edit-emp="${escapeHtml(u.uid)}" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border-color)] hover:bg-[var(--bg-subtle)] text-xs font-medium">Edit</button>` : ''}
+                  ${canDelete ? `<button data-del-emp="${escapeHtml(u.uid)}" type="button" class="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-300 text-xs font-medium">Delete</button>` : ''}
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="7" class="py-8 text-center text-xs text-[var(--text-muted)]">No matching employees found.</td></tr>';
+    }
+
+    function openProfileModal(targetUid) {
+      const emp = usersList.find(u => u.uid === targetUid);
+      if (!emp) return;
+      const mgr = isManager();
+      openModal(`Edit Profile: ${emp.name}`, `
+        <form id="edit-emp-form" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Full Name</label>
+              <input name="name" required value="${escapeHtml(emp.name)}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Job Title</label>
+              <input name="title" required value="${escapeHtml(emp.title)}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Department</label>
+              <select name="dept" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm">
+                ${DEPARTMENTS.map(d => `<option ${emp.dept === d ? 'selected' : ''}>${d}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Status</label>
+              <select name="status" ${mgr ? '' : 'disabled'} class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm">
+                ${['Active', 'On Leave', 'Suspended'].map(s => `<option ${emp.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          ${mgr ? `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Role</label>
+              <select name="role" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm">
+                <option value="employee" ${emp.role === 'employee' ? 'selected' : ''}>Employee</option>
+                <option value="manager" ${emp.role === 'manager' ? 'selected' : ''}>Manager</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Base Salary ($)</label>
+              <input name="salary" type="number" min="0" required value="${Number(emp.salary || 0)}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Leave Balance</label>
+              <input name="leaveBalance" type="number" min="0" max="60" required value="${Number(emp.leaveBalance || 0)}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] text-sm font-mono" />
+            </div>
+          </div>` : ''}
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-emp-modal" class="px-4 py-2 rounded-xl border border-[var(--border-color)] text-sm">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-semibold">Save to Firestore</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('cancel-emp-modal').addEventListener('click', closeModal);
+      document.getElementById('edit-emp-form').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const updates = {
+          name: String(fd.get('name')).trim(),
+          title: String(fd.get('title')).trim(),
+          dept: String(fd.get('dept')),
+          updatedAt: serverTimestamp()
+        };
+        if (mgr) {
+          updates.status = String(fd.get('status') || emp.status);
+          updates.role = String(fd.get('role') || emp.role);
+          updates.salary = Number(fd.get('salary') || 0);
+          updates.leaveBalance = Number(fd.get('leaveBalance') || 0);
+        }
+        try {
+          await updateDoc(doc(db, 'Users', targetUid), updates);
+          Object.assign(emp, updates);
+          if (targetUid === currentUser.uid) {
+            Object.assign(currentUser, updates);
+            document.getElementById('user-name').textContent = currentUser.name;
+            document.getElementById('user-title').textContent = `${currentUser.title} • ${currentUser.dept}`;
+          }
+          await writeAudit('PROFILE_UPDATED', `Updated profile for ${emp.name}`);
+          closeModal();
+          renderEmployees();
+          showToast('Profile updated in Firestore', 'success');
+        } catch (err) {
+          showToast(mapFirebaseError(err), 'error');
+        }
+      });
+    }
+
+    // ==================== PAYROLL (Firestore `payroll`) ====================
+    function renderPayroll() {
+      const mgr = isManager();
+      const month = document.getElementById('payroll-month-select').value;
+      const rows = payrollList.filter(p => p.month === month);
+
+      document.getElementById('payroll-banner').innerHTML = mgr
+        ? `
+          <div>
+            <h2 class="font-bold text-base">Payroll Administration (Manager)</h2>
+            <p class="text-xs text-[var(--text-muted)]">Generate, edit bonuses/deductions, and approve monthly payroll directly in Firestore.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="generate-payroll-btn" type="button" class="px-4 py-2 rounded-xl border border-teal-600 text-teal-700 dark:text-teal-300 hover:bg-teal-600/10 text-xs font-semibold">Generate Month Rows</button>
+            <button id="approve-payroll-btn" type="button" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold">Approve Month Run</button>
+          </div>
+        `
+        : `
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-600 flex items-center justify-center">
+              <i data-lucide="lock" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="font-bold text-base">Personal Payslip View</h2>
+              <p class="text-xs text-[var(--text-muted)]">Security Rules restrict payroll queries so you only see records matching your uid.</p>
+            </div>
+          </div>
+        `;
+
+      document.getElementById('generate-payroll-btn')?.addEventListener('click', () => generateMonthPayroll(month));
+      document.getElementById('approve-payroll-btn')?.addEventListener('click', () => approveMonthPayroll(month));
+
+      const totalBase = rows.reduce((s, r) => s + Number(r.base || 0), 0);
+      const totalBonus = rows.reduce((s, r) => s + Number(r.bonus || 0), 0);
+      const totalNet = rows.reduce((s, r) => s + Number(r.base || 0) + Number(r.bonus || 0) - Number(r.deduction || 0), 0);
+
+      document.getElementById('payroll-kpis').innerHTML = [
+        { label: 'Total Base Pay', value: `$${totalBase.toLocaleString()}` },
+        { label: 'Total Bonuses', value: `$${totalBonus.toLocaleString()}` },
+        { label: 'Total Net Pay', value: `$${totalNet.toLocaleString()}` }
+      ].map(k => `
+        <div class="surface-card p-4">
+          <p class="text-xs text-[var(--text-muted)]">${escapeHtml(k.label)}</p>
+          <p class="text-xl font-bold font-mono mt-1">${escapeHtml(k.value)}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('payroll-tbody').innerHTML = rows.length
+        ? rows.map(r => {
+            const net = Number(r.base || 0) + Number(r.bonus || 0) - Number(r.deduction || 0);
+            return `
+              <tr class="hover:bg-[var(--bg-subtle)]/60">
+                <td class="py-3.5 px-4 font-bold">${escapeHtml(r.employeeName || r.uid)}</td>
+                <td class="py-3.5 px-4 font-mono">$${Number(r.base || 0).toLocaleString()}</td>
+                <td class="py-3.5 px-4 font-mono text-emerald-600">+$${Number(r.bonus || 0).toLocaleString()}</td>
+                <td class="py-3.5 px-4 font-mono text-rose-600">-$${Number(r.deduction || 0).toLocaleString()}</td>
+                <td class="py-3.5 px-4 font-mono font-bold">$${net.toLocaleString()}</td>
+                <td class="py-3.5 px-4"><span class="px-2.5 py-0.5 rounded-full text-xs bg-teal-600/15 text-teal-700 dark:text-teal-300 font-semibold">${escapeHtml(r.status || 'Pending Review')}</span></td>
+                <td class="py-3.5 px-4 text-right">
+                  ${mgr
+                    ? `<button data-edit-pay="${escapeHtml(r.id)}" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border-color)] hover:bg-[var(--bg-subtle)] text-xs font-medium">Edit</button>`
+                    : `<button data-slip-pay="${escapeHtml(r.id)}" type="button" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white text-xs font-medium">Payslip</button>`}
+                </td>
+              </tr>
+            `;
+          }).join('')
+        : `<tr><td colspan="7" class="py-8 text-center text-xs text-[var(--text-muted)]">No payroll records for ${escapeHtml(month)}.${mgr ? ' Click <strong>Generate Month Rows</strong> to create them in Firestore.' : ''}</td></tr>`;
+    }
+
+    async function generateMonthPayroll(month) {
+      if (!isManager()) return;
+      try {
+        for (const u of usersList) {
+          const docId = `${month}_${u.uid}`;
+          if (payrollList.some(p => p.id === docId)) continue;
+          const record = {
+            uid: u.uid,
+            employeeName: u.name,
+            month,
+            base: Number(u.salary || 3000),
+            bonus: 0,
+            deduction: 150,
+            status: 'Pending Review',
+            updatedAt: serverTimestamp()
+          };
+          await setDoc(doc(db, 'payroll', docId), record);
+          payrollList.push({ id: docId, ...record });
+        }
+        await writeAudit('PAYROLL_GENERATED', `Generated payroll records for ${month}`);
+        renderPayroll();
+        showToast(`Payroll rows generated for ${month}`, 'success');
+      } catch (err) {
+        showToast(mapFirebaseError(err), 'error');
+      }
+    }
+
+    async function approveMonthPayroll(month) {
+      if (!isManager()) return;
+      const rows = payrollList.filter(p => p.month === month);
+      if (!rows.length) return showToast('No payroll rows to approve for this month.', 'warning');
+      try {
+        for (const r of rows) {
+          await updateDoc(doc(db, 'payroll', r.id), { status: 'Approved', updatedAt: serverTimestamp() });
+          r.status = 'Approved';
+        }
+        await writeAudit('PAYROLL_APPROVED', `Approved payroll run for ${month}`);
+        renderPayroll();
+        showToast(`Payroll approved for ${month}`, 'success');
+      } catch (err) {
+        showToast(mapFirebaseError(err), 'error');
+      }
+    }
+
+    function openPayrollEditModal(payId) {
+      const row = payrollList.find(p => p.id === payId);
+      if (!row) return;
+      openModal(`Edit Payroll — ${row.employeeName} (${row.month})`, `
+        <form id="edit-pay-form" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Base Salary ($)</label>
+            <input name="base" type="number" min="0" required value="${Number(row.base || 0)}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] font-mono text-sm" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Bonus ($)</label>
+              <input name="bonus" type="number" min="0" required value="${Number(row.bonus || 0)}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] font-mono text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Deductions ($)</label>
+              <input name="deduction" type="number" min="0" required value="${Number(row.deduction || 0)}" class="w-full px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] font-mono text-sm" />
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cancel-pay-modal" class="px-4 py-2 rounded-xl border border-[var(--border-color)] text-sm">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-sm font-semibold">Save</button>
+          </div>
+        </form>
+      `);
+      document.getElementById('cancel-pay-modal').addEventListener('click', closeModal);
+      document.getElementById('edit-pay-form').addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const updates = {
+          base: Number(fd.get('base')),
+          bonus: Number(fd.get('bonus')),
+          deduction: Number(fd.get('deduction')),
+          updatedAt: serverTimestamp()
+        };
+        try {
+          await updateDoc(doc(db, 'payroll', payId), updates);
+          Object.assign(row, updates);
+          await writeAudit('PAYROLL_UPDATED', `Updated payroll for ${row.employeeName} (${row.month})`);
+          closeModal();
+          renderPayroll();
+          showToast('Payroll updated in Firestore', 'success');
+        } catch (err) {
+          showToast(mapFirebaseError(err), 'error');
+        }
+      });
+    }
+
+    function openPayslipModal(payId) {
+      const r = payrollList.find(p => p.id === payId);
+      if (!r) return;
+      const net = Number(r.base || 0) + Number(r.bonus || 0) - Number(r.deduction || 0);
+      openModal(`Payslip — ${r.month}`, `
+        <div class="space-y-3 text-sm">
+          <div class="p-4 rounded-xl subtle-box flex justify-between items-center">
+            <div><div class="font-bold">${escapeHtml(r.employeeName || currentUser.name)}</div><div class="text-xs text-[var(--text-muted)]">${escapeHtml(currentUser.title)} • ${escapeHtml(currentUser.dept)}</div></div>
+            <div class="font-mono text-xs text-teal-600 font-semibold">${escapeHtml(r.status || 'Pending Review')}</div>
+          </div>
+          <div class="flex justify-between py-2 border-b border-[var(--border-color)]"><span>Base Salary</span><span class="font-mono">$${Number(r.base || 0).toLocaleString()}</span></div>
+          <div class="flex justify-between py-2 border-b border-[var(--border-color)] text-emerald-600"><span>Bonuses</span><span class="font-mono">+$${Number(r.bonus || 0).toLocaleString()}</span></div>
+          <div class="flex justify-between py-2 border-b border-[var(--border-color)] text-rose-600"><span>Deductions</span><span class="font-mono">-$${Number(r.deduction || 0).toLocaleString()}</span></div>
+          <div class="flex justify-between py-3 text-base font-bold"><span>Net Pay</span><span class="font-mono text-teal-700 dark:text-teal-300">$${net.toLocaleString()}</span></div>
+        </div>
+      `);
+    }
+
+    function exportPayrollCsv() {
+      const month = document.getElementById('payroll-month-select').value;
+      const rows = payrollList.filter(p => p.month === month);
+      if (!rows.length) return showToast('No payroll rows to export for this month.', 'warning');
+      const lines = ['Employee,Month,Base,Bonus,Deduction,Net,Status'];
+      rows.forEach(r => {
+        const net = Number(r.base || 0) + Number(r.bonus || 0) - Number(r.deduction || 0);
+        lines.push(`"${String(r.employeeName || r.uid).replace(/"/g, '""')}","${r.month}",${r.base || 0},${r.bonus || 0},${r.deduction || 0},${net},"${r.status || ''}"`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `payroll-${month}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Payroll CSV exported', 'success');
+    }
+
+    // ==================== SECURITY & AUDIT ====================
+    function renderSecurity() {
+      document.getElementById('rbac-matrix-tbody').innerHTML = RBAC_MATRIX.map(r => `
+        <tr>
+          <td class="py-2.5 px-3 font-medium">${escapeHtml(r.label)}</td>
+          <td class="py-2.5 px-3 text-center">${r.mgr ? '<span class="text-emerald-600 font-bold">✓</span>' : '<span class="text-rose-500">✕</span>'}</td>
+          <td class="py-2.5 px-3 text-center">${r.emp ? '<span class="text-emerald-600 font-bold">✓</span>' : '<span class="text-rose-500">✕</span>'}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('audit-scope-badge').textContent = isManager() ? 'Full scope (Manager)' : 'Own events only (Employee)';
+      document.getElementById('audit-log-list').innerHTML = auditLogsList.length
+        ? auditLogsList.map(a => `
+            <div class="p-3 rounded-xl subtle-box text-xs flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono font-bold px-2 py-0.5 rounded bg-teal-600/10 text-teal-700 dark:text-teal-300">${escapeHtml(a.action)}</span>
+                  <span class="font-semibold">${escapeHtml(a.actorName)}</span>
+                </div>
+                <div class="text-[var(--text-muted)] mt-1">${escapeHtml(a.detail)}</div>
+              </div>
+              <div class="text-right font-mono text-[10px] text-[var(--text-muted)] shrink-0">
+                ${formatDateTime(a.createdAt)}
+              </div>
+            </div>
+          `).join('')
+        : '<p class="text-xs text-[var(--text-muted)] py-8 text-center">No audit events recorded yet.</p>';
+    }
+
+    // ==================== EVENT BINDING ====================
+    function bindEvents() {
+      const savedTheme = (() => { try { return localStorage.getItem('aetherhr_theme'); } catch (_) { return null; } })();
+      applyTheme(savedTheme === 'dark');
+
+      const toggleTheme = () => applyTheme(!document.documentElement.classList.contains('dark'));
+      document.getElementById('login-theme-toggle').addEventListener('click', toggleTheme);
+      document.getElementById('app-theme-toggle').addEventListener('click', toggleTheme);
+
+      document.getElementById('toggle-password-btn').addEventListener('click', () => {
+        const inp = document.getElementById('login-password');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      const setAuthMode = (mode) => {
+        const isSignup = mode === 'signup';
+        showAuthError('');
+        document.getElementById('login-form').classList.toggle('hidden', isSignup);
+        document.getElementById('signup-form').classList.toggle('hidden', !isSignup);
+        document.getElementById('auth-heading').textContent = isSignup ? 'Create Account' : 'Secure Sign In';
+        document.getElementById('auth-subheading').textContent = isSignup
+          ? 'Create your Firebase employee account to start using Cloud Firestore'
+          : 'Sign in with your Firebase account to access your workspace';
+        document.getElementById('tab-signin-btn').className = !isSignup
+          ? 'py-2 rounded-lg text-sm font-semibold bg-teal-700 text-white transition'
+          : 'py-2 rounded-lg text-sm font-semibold text-[var(--text-muted)] hover:text-[var(--text-main)] transition';
+        document.getElementById('tab-signup-btn').className = isSignup
+          ? 'py-2 rounded-lg text-sm font-semibold bg-teal-700 text-white transition'
+          : 'py-2 rounded-lg text-sm font-semibold text-[var(--text-muted)] hover:text-[var(--text-main)] transition';
+      };
+      document.getElementById('tab-signin-btn').addEventListener('click', () => setAuthMode('signin'));
+      document.getElementById('tab-signup-btn').addEventListener('click', () => setAuthMode('signup'));
+
+      // Login
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showAuthError('');
+        if (!fbReady) return showAuthError('Firebase is not initialized yet.');
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const btn = document.getElementById('login-submit-btn');
+        btn.disabled = true;
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+          showToast('Signed in successfully', 'success');
+        } catch (err) {
+          showAuthError(mapFirebaseError(err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Sign up
+      document.getElementById('signup-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        showAuthError('');
+        if (!fbReady) return showAuthError('Firebase is not initialized yet.');
+        const name = document.getElementById('signup-name').value.trim();
+        const email = document.getElementById('signup-email').value.trim();
+        const dept = document.getElementById('signup-dept').value;
+        const title = document.getElementById('signup-title').value.trim();
+        const password = document.getElementById('signup-password').value;
+        const btn = document.getElementById('signup-submit-btn');
+        btn.disabled = true;
+        try {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          await setDoc(doc(db, 'Users', cred.user.uid), {
+            uid: cred.user.uid,
+            name,
+            email,
+            role: 'employee',
+            dept,
+            title,
+            status: 'Active',
+            salary: 3000,
+            leaveBalance: 18,
+            createdAt: serverTimestamp()
+          });
+          e.target.reset();
+          showToast('Account created in Firebase!', 'success');
+        } catch (err) {
+          showAuthError(mapFirebaseError(err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Logout
+      document.getElementById('logout-btn').addEventListener('click', async () => {
+        try {
+          await writeAudit('LOGOUT', 'User signed out');
+          await signOut(auth);
+          showToast('Signed out securely', 'info');
+        } catch (err) {
+          showToast(mapFirebaseError(err), 'error');
+        }
+      });
+
+      // Sidebar
+      document.getElementById('open-sidebar-btn').addEventListener('click', openSidebar);
+      document.getElementById('close-sidebar-btn').addEventListener('click', closeSidebar);
+      document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => navigateTo(btn.dataset.route));
+      });
+
+      // Task Create
+      document.getElementById('task-create-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!fbReady || !auth.currentUser) return;
+        const title = document.getElementById('task-title').value.trim();
+        const priority = document.getElementById('task-priority').value;
+        const dueDate = document.getElementById('task-due').value;
+        const notes = document.getElementById('task-notes').value.trim();
+        try {
+          const payload = {
+            uid: auth.currentUser.uid,
+            ownerName: currentUser.name,
+            title,
+            priority,
+            dueDate,
+            notes,
+            completed: false,
+            createdAt: serverTimestamp()
+          };
+          const ref = await addDoc(collection(db, 'tasks'), payload);
+          tasksList.unshift({ id: ref.id, ...payload, createdAt: new Date() });
+          await writeAudit('TASK_CREATED', `Created task "${title}"`);
+          e.target.reset();
+          updateBadges();
+          renderTasks();
+          showToast('Task added to Firestore', 'success');
+        } catch (err) {
+          showToast(mapFirebaseError(err), 'error');
+        }
+      });
+
+      // Task filters
+      document.querySelectorAll('.task-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          taskFilter = btn.dataset.taskFilter;
+          document.querySelectorAll('.task-filter-btn').forEach(b => {
+            const active = b.dataset.taskFilter === taskFilter;
+            b.className = active
+              ? 'task-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-teal-700 text-white'
+              : 'task-filter-btn px-3 py-1 rounded-lg text-xs font-semibold border border-[var(--border-color)]';
+          });
+          renderTasks();
+        });
+      });
+
+      // Leave Create
+      document.getElementById('leave-request-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!fbReady || !auth.currentUser) return;
+        const type = document.getElementById('leave-type').value;
+        const start = document.getElementById('leave-start').value;
+        const end = document.getElementById('leave-end').value;
+        const reason = document.getElementById('leave-reason').value.trim();
+        if (start > end) return showToast('Start date must be on or before end date.', 'error');
+        try {
+          const payload = {
+            uid: auth.currentUser.uid,
+            employeeName: currentUser.name,
+            type,
+            start,
+            end,
+            reason,
+            status: 'pending',
+            reviewerNote: '',
+            createdAt: serverTimestamp()
+          };
+          const ref = await addDoc(collection(db, 'leaves'), payload);
+          leavesList.unshift({ id: ref.id, ...payload, createdAt: new Date() });
+          await writeAudit('LEAVE_REQUESTED', `Requested ${type} leave (${start} to ${end})`);
+          e.target.reset();
+          updateBadges();
+          renderLeaves();
+          showToast('Leave request submitted to Firestore', 'success');
+        } catch (err) {
+          showToast(mapFirebaseError(err), 'error');
+        }
+      });
+
+      // Leave filters
+      document.querySelectorAll('.leave-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          leaveFilter = btn.dataset.leaveFilter;
+          document.querySelectorAll('.leave-filter-btn').forEach(b => {
+            const active = b.dataset.leaveFilter === leaveFilter;
+            b.className = active
+              ? 'leave-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-teal-700 text-white'
+              : 'leave-filter-btn px-3 py-1 rounded-lg text-xs font-semibold border border-[var(--border-color)]';
+          });
+          renderLeaves();
+        });
+      });
+
+      // Employees controls
+      document.getElementById('emp-search').addEventListener('input', renderEmployees);
+      document.getElementById('emp-dept-filter').addEventListener('change', renderEmployees);
+      document.getElementById('edit-own-profile-btn').addEventListener('click', () => {
+        if (currentUser) openProfileModal(currentUser.uid);
+      });
+
+      // Payroll controls
+      document.getElementById('payroll-month-select').addEventListener('change', renderPayroll);
+      document.getElementById('export-payroll-csv-btn').addEventListener('click', exportPayrollCsv);
+
+      // Header sync & Firebase reconnect
+      document.getElementById('header-sync-btn').addEventListener('click', loadAllData);
+
+      // Password change (Firebase Auth)
+      document.getElementById('change-password-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!fbReady || !auth.currentUser) return;
+        const cur = document.getElementById('current-pwd-input').value;
+        const next = document.getElementById('new-pwd-input').value;
+        try {
+          const cred = EmailAuthProvider.credential(auth.currentUser.email, cur);
+          await reauthenticateWithCredential(auth.currentUser, cred);
+          await updatePassword(auth.currentUser, next);
+          await writeAudit('PASSWORD_UPDATED', 'Password updated via Firebase Auth');
+          e.target.reset();
+          showToast('Password updated successfully!', 'success');
+        } catch (err) {
+          showToast(mapFirebaseError(err), 'error');
+        }
+      });
+
+      // Modal close
+      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-backdrop') closeModal();
+      });
+
+      // Delegated clicks & toggles
+      document.addEventListener('click', async (e) => {
+        const jump = e.target.closest('[data-jump]');
+        if (jump) navigateTo(jump.dataset.jump);
+
+        const editTask = e.target.closest('[data-edit-task]');
+        if (editTask) openEditTaskModal(editTask.dataset.editTask);
+
+        const delTask = e.target.closest('[data-del-task]');
+        if (delTask) {
+          const id = delTask.dataset.delTask;
+          try {
+            await deleteDoc(doc(db, 'tasks', id));
+            tasksList = tasksList.filter(t => t.id !== id);
+            await writeAudit('TASK_DELETED', `Deleted task ${id}`);
+            updateBadges();
+            renderTasks();
+            showToast('Task deleted from Firestore', 'success');
+          } catch (err) {
+            showToast(mapFirebaseError(err), 'error');
+          }
+        }
+
+        const editLeave = e.target.closest('[data-edit-leave]');
+        if (editLeave) openEditLeaveModal(editLeave.dataset.editLeave);
+
+        const delLeave = e.target.closest('[data-del-leave]');
+        if (delLeave) {
+          const id = delLeave.dataset.delLeave;
+          try {
+            await deleteDoc(doc(db, 'leaves', id));
+            leavesList = leavesList.filter(l => l.id !== id);
+            await writeAudit('LEAVE_DELETED', `Deleted leave request ${id}`);
+            updateBadges();
+            renderLeaves();
+            showToast('Leave request deleted', 'success');
+          } catch (err) {
+            showToast(mapFirebaseError(err), 'error');
+          }
+        }
+
+        const leaveAct = e.target.closest('[data-leave-act]');
+        if (leaveAct) {
+          if (!isManager()) return showToast('Denied: Manager role required.', 'error');
+          const id = leaveAct.dataset.leaveId;
+          const status = leaveAct.dataset.leaveAct;
+          const item = leavesList.find(l => l.id === id);
+          if (!item) return;
+          try {
+            const reviewerNote = status === 'approved' ? 'Approved by Manager' : 'Rejected by Manager';
+            await updateDoc(doc(db, 'leaves', id), { status, reviewerNote, updatedAt: serverTimestamp() });
+            item.status = status;
+            item.reviewerNote = reviewerNote;
+            await writeAudit('LEAVE_' + status.toUpperCase(), `${status} leave ${id}`);
+            updateBadges();
+            renderLeaves();
+            showToast(`Leave request ${status}`, 'success');
+          } catch (err) {
+            showToast(mapFirebaseError(err), 'error');
+          }
+        }
+
+        const editEmp = e.target.closest('[data-edit-emp]');
+        if (editEmp) openProfileModal(editEmp.dataset.editEmp);
+
+        const delEmp = e.target.closest('[data-del-emp]');
+        if (delEmp) {
+          if (!isManager()) return showToast('Denied: Manager role required.', 'error');
+          const uid = delEmp.dataset.delEmp;
+          try {
+            await deleteDoc(doc(db, 'Users', uid));
+            usersList = usersList.filter(u => u.uid !== uid);
+            await writeAudit('PROFILE_DELETED', `Removed user profile ${uid}`, 'warning');
+            renderEmployees();
+            showToast('Employee profile removed from Firestore', 'success');
+          } catch (err) {
+            showToast(mapFirebaseError(err), 'error');
+          }
+        }
+
+        const editPay = e.target.closest('[data-edit-pay]');
+        if (editPay) openPayrollEditModal(editPay.dataset.editPay);
+
+        const slipPay = e.target.closest('[data-slip-pay]');
+        if (slipPay) openPayslipModal(slipPay.dataset.slipPay);
+      });
+
+      document.addEventListener('change', async (e) => {
+        const toggleTask = e.target.closest('[data-toggle-task]');
+        if (toggleTask) {
+          const id = toggleTask.dataset.toggleTask;
+          const completed = Boolean(toggleTask.checked);
+          const task = tasksList.find(t => t.id === id);
+          if (!task) return;
+          try {
+            await updateDoc(doc(db, 'tasks', id), { completed, updatedAt: serverTimestamp() });
+            task.completed = completed;
+            updateBadges();
+            renderTasks();
+          } catch (err) {
+            toggleTask.checked = !completed;
+            showToast(mapFirebaseError(err), 'error');
+          }
+        }
+      });
+    }
+
+    // ==================== BOOTSTRAP ====================
+    bindEvents();
+    const initialConfig = DEFAULT_FIREBASE_CONFIG;
+    refreshIcons();
+    initFirebase(initialConfig);
+  </script>
+</body>
+</html>
